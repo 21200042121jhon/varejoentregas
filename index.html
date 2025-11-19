@@ -1,0 +1,2567 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🚚 Sistema de Entregas de Autopeças</title>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- jsPDF e autotable -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --primary-color: #0d47a1;
+      --secondary-color: #1565c0;
+      --light-color: #e3f2fd;
+      --success-color: #4caf50;
+      --warning-color: #ff9800;
+      --danger-color: #f44336;
+      --text-color: #1a237e;
+      --border-radius: 15px;
+      --box-shadow: 0 2px 14px rgba(0, 0, 0, 0.1);
+    }
+    
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #f6f8fa;
+      margin: 0;
+      color: var(--text-color);
+      line-height: 1.6;
+    }
+    
+    header {
+      background: var(--primary-color);
+      color: #fff;
+      padding: 16px 0;
+      text-align: center;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+    
+    h1 {
+      font-size: 1.5em;
+      margin: 0;
+    }
+    
+    main {
+      max-width: 1100px;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+    
+    h2 {
+      color: var(--primary-color);
+      font-size: 2em;
+      margin-bottom: 18px;
+      border-bottom: 2px solid var(--light-color);
+      padding-bottom: 8px;
+    }
+    
+    .dashboard-cards {
+      display: flex;
+      gap: 32px;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+    
+    .dashboard-card {
+      flex: 1 1 290px;
+      background: var(--light-color);
+      border-radius: var(--border-radius);
+      text-align: center;
+      padding: 30px 0 18px 0;
+      box-shadow: var(--box-shadow);
+      font-size: 1.25em;
+      font-weight: 600;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.3s ease;
+    }
+    
+    .dashboard-card:hover {
+      transform: translateY(-5px);
+    }
+    
+    .dashboard-card h4 {
+      margin: 0 0 7px 0;
+      font-size: 1.1em;
+      color: var(--secondary-color);
+    }
+    
+    .dashboard-graficos {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 28px;
+      margin-bottom: 24px;
+    }
+    
+    .grafico-box {
+      background: #fff;
+      border-radius: var(--border-radius);
+      box-shadow: var(--box-shadow);
+      padding: 16px 14px;
+      min-width: 150px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    
+    .grafico-box h4 {
+      margin: 0 0 12px 0;
+      font-size: 1.08em;
+      color: var(--primary-color);
+      font-weight: 700;
+      align-self: flex-start;
+    }
+    
+    canvas {
+      margin: 0 auto;
+    }
+    
+    #formEntrega {
+      background: #fff;
+      border-radius: var(--border-radius);
+      padding: 30px 24px;
+      box-shadow: var(--box-shadow);
+      margin-bottom: 22px;
+    }
+    
+    .form-row {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    
+    .form-column {
+      flex: 1;
+      min-width: 220px;
+    }
+    
+    #formEntrega label {
+      margin-top: 8px;
+      font-weight: 500;
+      display: block;
+    }
+    
+    #formEntrega input, #formEntrega select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 4px;
+      border: 1px solid #ddd;
+      margin-bottom: 13px;
+      font-size: 15px;
+      box-sizing: border-box;
+      transition: border-color 0.3s;
+    }
+    
+    #formEntrega input:focus, #formEntrega select:focus {
+      border-color: var(--secondary-color);
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(21, 101, 192, 0.2);
+    }
+    
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+      flex-wrap: wrap;
+    }
+    
+    .btn {
+      padding: 10px 20px;
+      border-radius: 5px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    
+    .btn-primary {
+      background: var(--secondary-color);
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background: var(--primary-color);
+    }
+    
+    .btn-secondary {
+      background: #6c757d;
+      color: white;
+    }
+    
+    .btn-secondary:hover {
+      background: #5a6268;
+    }
+    
+    .btn-danger {
+      background: var(--danger-color);
+      color: white;
+    }
+    
+    .btn-danger:hover {
+      background: #d32f2f;
+    }
+    
+    .btn-success {
+      background: var(--success-color);
+      color: white;
+    }
+    
+    .btn-success:hover {
+      background: #388e3c;
+    }
+    
+    .btn-warning {
+      background: var(--warning-color);
+      color: white;
+    }
+    
+    .btn-warning:hover {
+      background: #f57c00;
+    }
+    
+    #busca {
+      margin-bottom: 14px;
+      width: 100%;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+      box-sizing: border-box;
+    }
+    
+    .table-container {
+      overflow-x: auto;
+      margin-bottom: 24px;
+      border-radius: var(--border-radius);
+      box-shadow: var(--box-shadow);
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      min-width: 800px;
+    }
+    
+    th, td {
+      padding: 12px;
+      border: 1px solid #eee;
+      text-align: center;
+    }
+    
+    th {
+      background: var(--primary-color);
+      color: white;
+      position: sticky;
+      top: 0;
+    }
+    
+    tr:nth-child(even) {
+      background-color: #f9f9f9;
+    }
+    
+    tr:hover {
+      background-color: #f1f1f1;
+    }
+    
+    .actions {
+      display: flex;
+      gap: 5px;
+      justify-content: center;
+    }
+    
+    .actions button {
+      padding: 6px 12px;
+      border-radius: 5px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .actions .btn-edit {
+      background: var(--warning-color);
+      color: white;
+    }
+    
+    .actions .btn-edit:hover {
+      background: #f57c00;
+    }
+    
+    .actions .btn-delete {
+      background: var(--danger-color);
+      color: white;
+    }
+    
+    .actions .btn-delete:hover {
+      background: #d32f2f;
+    }
+    
+    .report-actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
+    
+    #saidaRelatorio {
+      background: #fff;
+      padding: 13px;
+      border-radius: 11px;
+      margin-top: 18px;
+      border: 1px solid #eee;
+      white-space: pre-wrap;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    
+    #notificacao {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      background: var(--primary-color);
+      color: white;
+      padding: 14px 22px;
+      border-radius: 11px;
+      display: none;
+      box-shadow: 0 2px 16px rgba(0, 0, 0, 0.3);
+      z-index: 101;
+      animation: slideIn 0.3s ease-out;
+    }
+    
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    
+    footer {
+      text-align: center;
+      margin: 38px 0 0;
+      padding: 14px;
+      background: var(--light-color);
+      border-radius: 11px;
+    }
+    
+    .status-pendente {
+      background-color: #ffebee;
+      color: var(--danger-color);
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    
+    .status-em-rota {
+      background-color: #fff8e1;
+      color: var(--warning-color);
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    
+    .status-entregue {
+      background-color: #e8f5e9;
+      color: var(--success-color);
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .modal-content {
+      background-color: white;
+      padding: 20px;
+      border-radius: var(--border-radius);
+      max-width: 500px;
+      width: 90%;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    }
+    
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 10px;
+    }
+    
+    .modal-title {
+      font-size: 1.25em;
+      font-weight: 600;
+      color: var(--primary-color);
+    }
+    
+    .close-modal {
+      background: none;
+      border: none;
+      font-size: 1.5em;
+      cursor: pointer;
+      color: #999;
+    }
+    
+    .close-modal:hover {
+      color: var(--danger-color);
+    }
+    
+    .modal-body {
+      margin-bottom: 15px;
+    }
+    
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    
+    /* Seção de Produtividade dos Motoboys */
+    .produtividade-section {
+      background: #fff;
+      border-radius: var(--border-radius);
+      padding: 25px;
+      box-shadow: var(--box-shadow);
+      margin-bottom: 30px;
+    }
+    
+    .produtividade-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+    
+    .filtros-produtividade {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    
+    .filtro-produtividade {
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .filtro-produtividade label {
+      font-size: 0.9em;
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+    
+    .filtro-produtividade select {
+      padding: 8px;
+      border-radius: 4px;
+      border: 1px solid #ddd;
+    }
+    
+    .indicadores-produtividade {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    
+    .indicador-card {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 15px;
+      text-align: center;
+      border-left: 4px solid var(--primary-color);
+    }
+    
+    .indicador-card h4 {
+      margin: 0 0 10px 0;
+      font-size: 0.9em;
+      color: #666;
+    }
+    
+    .indicador-valor {
+      font-size: 1.5em;
+      font-weight: bold;
+      color: var(--primary-color);
+    }
+    
+    .indicador-descricao {
+      font-size: 0.8em;
+      color: #888;
+      margin-top: 5px;
+    }
+    
+    .controle-horario {
+      background: #fff;
+      border-radius: var(--border-radius);
+      padding: 20px;
+      box-shadow: var(--box-shadow);
+      margin-bottom: 20px;
+    }
+    
+    .controle-horario h3 {
+      color: var(--primary-color);
+      margin-bottom: 15px;
+    }
+    
+    .form-horario {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      align-items: end;
+    }
+    
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 150px;
+    }
+    
+    .form-group label {
+      font-size: 0.9em;
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+    
+    .form-group input, .form-group select {
+      padding: 8px;
+      border-radius: 4px;
+      border: 1px solid #ddd;
+    }
+    
+    .horarios-list {
+      margin-top: 20px;
+    }
+    
+    .horario-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      border-bottom: 1px solid #eee;
+    }
+    
+    .horario-item:last-child {
+      border-bottom: none;
+    }
+    
+    .horario-info {
+      flex: 1;
+    }
+    
+    .horario-nome {
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+    
+    .horario-detalhes {
+      display: flex;
+      gap: 20px;
+      font-size: 0.9em;
+      color: #666;
+    }
+    
+    .horario-duracao {
+      font-weight: bold;
+      color: var(--primary-color);
+    }
+    
+    .ranking-motoboys {
+      margin-top: 20px;
+    }
+    
+    .ranking-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      border-bottom: 1px solid #eee;
+    }
+    
+    .ranking-item:last-child {
+      border-bottom: none;
+    }
+    
+    .ranking-posicao {
+      font-weight: bold;
+      width: 30px;
+      text-align: center;
+    }
+    
+    .ranking-nome {
+      flex: 1;
+      margin-left: 10px;
+    }
+    
+    .ranking-metricas {
+      display: flex;
+      gap: 15px;
+    }
+    
+    .ranking-metrica {
+      text-align: center;
+      min-width: 80px;
+    }
+    
+    .ranking-metrica-valor {
+      font-weight: bold;
+      font-size: 1.1em;
+    }
+    
+    .ranking-metrica-label {
+      font-size: 0.8em;
+      color: #666;
+    }
+    
+    .produtivo {
+      color: var(--success-color);
+    }
+    
+    .medio {
+      color: var(--warning-color);
+    }
+    
+    .baixo {
+      color: var(--danger-color);
+    }
+    
+    .badge-produtividade {
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 0.8em;
+      font-weight: bold;
+    }
+    
+    .badge-alto {
+      background-color: #e8f5e9;
+      color: var(--success-color);
+    }
+    
+    .badge-medio {
+      background-color: #fff8e1;
+      color: var(--warning-color);
+    }
+    
+    .badge-baixo {
+      background-color: #ffebee;
+      color: var(--danger-color);
+    }
+    
+    .status-ativo {
+      background-color: #e8f5e9;
+      color: var(--success-color);
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    
+    .status-inativo {
+      background-color: #ffebee;
+      color: var(--danger-color);
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    
+    @media (max-width: 900px) {
+      .dashboard-graficos {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      
+      .produtividade-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      
+      .filtros-produtividade {
+        width: 100%;
+      }
+      
+      .form-horario {
+        flex-direction: column;
+      }
+      
+      .ranking-metricas {
+        flex-wrap: wrap;
+      }
+    }
+    
+    @media (max-width: 600px) {
+      .dashboard-cards {
+        flex-direction: column;
+      }
+      
+      .dashboard-graficos {
+        grid-template-columns: 1fr;
+      }
+      
+      #formEntrega {
+        padding: 16px;
+      }
+      
+      .form-row {
+        flex-direction: column;
+        gap: 0;
+      }
+      
+      .report-actions {
+        flex-direction: column;
+      }
+      
+      .btn {
+        width: 100%;
+        justify-content: center;
+      }
+      
+      .ranking-metricas {
+        flex-direction: column;
+        gap: 5px;
+      }
+      
+      .ranking-metrica {
+        min-width: auto;
+      }
+      
+      .horario-detalhes {
+        flex-direction: column;
+        gap: 5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🚚 Sistema de Entregas de Autopeças</h1>
+  </header>
+  <main>
+    <!-- DASHBOARD -->
+    <section id="dashboard">
+      <h2>Dashboard</h2>
+      <div class="dashboard-cards">
+        <div class="dashboard-card">
+          <h4>Total de Entregas</h4>
+          <div id="totalEntregas">0</div>
+        </div>
+        <div class="dashboard-card">
+          <h4>Faturamento (R$)</h4>
+          <div id="faturamento">0,00</div>
+        </div>
+        <div class="dashboard-card">
+          <h4>Avaliação Média</h4>
+          <div id="avaliacaoMedia"><span style="color:#ffb300;">⭐️</span> 0.0</div>
+        </div>
+        <div class="dashboard-card">
+          <h4>Entregas Hoje</h4>
+          <div id="entregasHoje">0</div>
+        </div>
+      </div>
+      <div class="dashboard-graficos">
+        <div class="grafico-box">
+          <h4>Status das Entregas</h4>
+          <canvas id="graficoStatus" height="120"></canvas>
+        </div>
+        <div class="grafico-box">
+          <h4>Vendas por Vendedor</h4>
+          <canvas id="graficoVendedores" height="120"></canvas>
+        </div>
+        <div class="grafico-box">
+          <h4>Vendas por Dia</h4>
+          <canvas id="graficoDias" height="120"></canvas>
+        </div>
+        <div class="grafico-box">
+          <h4>Movimento dos Motoboys</h4>
+          <canvas id="graficoMotoboys" height="120"></canvas>
+        </div>
+      </div>
+    </section>
+    
+    <!-- CONTROLE DE PRODUTIVIDADE DOS MOTOBOYS -->
+    <section id="produtividade">
+      <h2>📊 Controle de Produtividade dos Motoboys</h2>
+      
+      <div class="produtividade-section">
+        <div class="produtividade-header">
+          <h3>Métricas de Desempenho</h3>
+          <div class="filtros-produtividade">
+            <div class="filtro-produtividade">
+              <label for="filtroPeriodo">Período:</label>
+              <select id="filtroPeriodo" onchange="atualizarProdutividade()">
+                <option value="hoje">Hoje</option>
+                <option value="semana" selected>Esta Semana</option>
+                <option value="mes">Este Mês</option>
+                <option value="todos">Todos</option>
+              </select>
+            </div>
+            <div class="filtro-produtividade">
+              <label for="filtroOrdenacao">Ordenar por:</label>
+              <select id="filtroOrdenacao" onchange="atualizarProdutividade()">
+                <option value="entregas">Nº de Entregas</option>
+                <option value="faturamento">Faturamento</option>
+                <option value="avaliacao">Avaliação</option>
+                <option value="produtividade">Produtividade</option>
+                <option value="horas">Horas Trabalhadas</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        
+        <div class="indicadores-produtividade">
+          <div class="indicador-card">
+            <h4>Motoboy Mais Produtivo</h4>
+            <div class="indicador-valor" id="topMotoboy">-</div>
+            <div class="indicador-descricao" id="topMotoboyDetalhes">- entregas</div>
+          </div>
+          <div class="indicador-card">
+            <h4>Média de Entregas/Dia</h4>
+            <div class="indicador-valor" id="mediaEntregas">0</div>
+            <div class="indicador-descricao">por motoboy</div>
+          </div>
+          <div class="indicador-card">
+            <h4>Taxa de Entrega</h4>
+            <div class="indicador-valor" id="taxaEntrega">0%</div>
+            <div class="indicador-descricao">entregues/totais</div>
+          </div>
+          <div class="indicador-card">
+            <h4>Horas Trabalhadas</h4>
+            <div class="indicador-valor" id="horasTrabalhadas">0h</div>
+            <div class="indicador-descricao">média por dia</div>
+          </div>
+        </div>
+        
+        <!-- CONTROLE DE HORÁRIO DOS MOTOBOYS -->
+        <div class="controle-horario">
+          <h3>⏰ Controle de Horário dos Motoboys</h3>
+          <form id="formHorario" class="form-horario">
+            <div class="form-group">
+              <label for="motoboyHorario">Motoboy:</label>
+              <select id="motoboyHorario" required>
+                <option value="">Selecione um motoboy</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="dataHorario">Data:</label>
+              <input type="date" id="dataHorario" required>
+            </div>
+            <div class="form-group">
+              <label for="horaInicio">Hora de Início:</label>
+              <input type="time" id="horaInicio" required>
+            </div>
+            <div class="form-group">
+              <label for="horaFim">Hora de Término:</label>
+              <input type="time" id="horaFim">
+            </div>
+            <div class="form-group">
+              <button type="submit" class="btn btn-primary">➕ Registrar Horário</button>
+            </div>
+          </form>
+          
+          <div class="horarios-list">
+            <h4>Horários Registrados Hoje</h4>
+            <div id="listaHorarios"></div>
+          </div>
+        </div>
+        
+        <div class="ranking-motoboys">
+          <h4>Ranking de Produtividade</h4>
+          <div id="rankingContainer"></div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- FORM CADASTRO -->
+    <section id="cadastro">
+      <h2>Cadastrar / Gerenciar Entregas</h2>
+      <form id="formEntrega">
+        <input type="hidden" id="indiceEdicao">
+        <div class="form-row">
+          <div class="form-column">
+            <label for="cliente">Cliente:</label>
+            <input type="text" id="cliente" required>
+            
+            <label for="vendedor">Vendedor:</label>
+            <input type="text" id="vendedor" required>
+            
+            <label for="motoboy">Motoboy:</label>
+            <input type="text" id="motoboy" required>
+            
+            <label for="nf">Número da NF:</label>
+            <input type="text" id="nf" required>
+          </div>
+          <div class="form-column">
+            <label for="endereco">Endereço:</label>
+            <input type="text" id="endereco" required>
+            
+            <label for="data">Data:</label>
+            <input type="date" id="data" required>
+            
+            <label for="hora">Hora:</label>
+            <input type="time" id="hora" required>
+            
+            <label for="valor">Valor (R$):</label>
+            <input type="number" id="valor" step="0.01" required min="0">
+            
+            <label for="status">Status:</label>
+            <select id="status" required>
+              <option value="Pendente">Pendente</option>
+              <option value="Em Rota">Em Rota</option>
+              <option value="Entregue">Entregue</option>
+            </select>
+            
+            <label for="avaliacao">Avaliação (1-5):</label>
+            <input type="number" id="avaliacao" min="1" max="5">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">💾 Salvar Entrega</button>
+          <button type="button" class="btn btn-secondary" onclick="limparFormulario()">🧹 Limpar Formulário</button>
+          <button type="button" class="btn btn-success" onclick="duplicarEntrega()">📋 Duplicar Entrega</button>
+        </div>
+      </form>
+      
+      <input type="text" id="busca" placeholder="Buscar por cliente, vendedor ou motoboy..." oninput="filtrarEntregas()">
+      
+      <div class="table-container">
+        <table id="tabelaEntregas">
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Vendedor</th>
+              <th>Motoboy</th>
+              <th>NF</th>
+              <th>Endereço</th>
+              <th>Data</th>
+              <th>Hora</th>
+              <th>Valor</th>
+              <th>Status</th>
+              <th>Avaliação</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+    
+    <!-- RELATÓRIO / PDF -->
+    <section id="relatorio">
+      <h2>Relatório e Compartilhamento</h2>
+      <div class="report-actions">
+        <button class="btn btn-primary" onclick="gerarPDFCompleto()">📑 Gerar PDF Completo</button>
+        <button class="btn btn-success" onclick="gerarPDFResumido()">📊 Gerar PDF Resumido</button>
+        <button class="btn btn-secondary" onclick="exportarParaCSV()">📄 Exportar para CSV</button>
+        <button class="btn btn-danger" onclick="fecharDia()">🕓 Fechar Dia</button>
+        <button class="btn btn-warning" onclick="gerarRelatorioProdutividade()">📈 Relatório de Produtividade</button>
+        <button class="btn btn-info" onclick="gerarRelatorioHorarios()">⏰ Relatório de Horários</button>
+      </div>
+      <pre id="saidaRelatorio"></pre>
+    </section>
+  </main>
+  
+  <footer>
+    © 2025 - Sistema de Entregas de Autopeças | Desenvolvido para otimizar o gerenciamento de entregas
+  </footer>
+  
+  <!-- Modal de Confirmação -->
+  <div id="modalConfirmacao" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title">Confirmação</div>
+        <button class="close-modal" onclick="fecharModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modalMensagem">
+        <!-- Mensagem será inserida aqui -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
+        <button class="btn btn-danger" id="btnConfirmarAcao">Confirmar</button>
+      </div>
+    </div>
+  </div>
+  
+  <div id="notificacao"></div>
+  
+  <script>
+    // =============================================
+    // MÓDULO DE GERENCIAMENTO DE DADOS
+    // =============================================
+    const DataManager = {
+      DB_NAME: "sistemaEntregasDB",
+      STORE_NAME: "entregas",
+      HORARIOS_STORE: "horarios",
+      
+      async openDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(this.DB_NAME, 3);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(this.STORE_NAME)) {
+              const store = db.createObjectStore(this.STORE_NAME, { keyPath: "id", autoIncrement: true });
+              store.createIndex("cliente", "cliente", { unique: false });
+              store.createIndex("vendedor", "vendedor", { unique: false });
+              store.createIndex("motoboy", "motoboy", { unique: false });
+              store.createIndex("data", "data", { unique: false });
+            }
+            if (!db.objectStoreNames.contains(this.HORARIOS_STORE)) {
+              const horariosStore = db.createObjectStore(this.HORARIOS_STORE, { keyPath: "id", autoIncrement: true });
+              horariosStore.createIndex("motoboy", "motoboy", { unique: false });
+              horariosStore.createIndex("data", "data", { unique: false });
+            }
+          };
+          req.onsuccess = (e) => resolve(e.target.result);
+          req.onerror = (e) => reject(e.target.error);
+        });
+      },
+      
+      async adicionarEntrega(entrega) {
+        try {
+          const db = await this.openDB();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.STORE_NAME, "readwrite");
+            const store = tx.objectStore(this.STORE_NAME);
+            const req = store.add(entrega);
+            req.onsuccess = (e) => resolve(e.target.result);
+            req.onerror = (e) => reject(e.target.error);
+          });
+        } catch (e) {
+          console.error("Erro ao adicionar entrega:", e);
+          throw e;
+        }
+      },
+      
+      async atualizarEntrega(id, entrega) {
+        try {
+          const db = await this.openDB();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.STORE_NAME, "readwrite");
+            const store = tx.objectStore(this.STORE_NAME);
+            entrega.id = id;
+            const req = store.put(entrega);
+            req.onsuccess = () => resolve();
+            req.onerror = (e) => reject(e.target.error);
+          });
+        } catch (e) {
+          console.error("Erro ao atualizar entrega:", e);
+          throw e;
+        }
+      },
+      
+      async removerEntrega(id) {
+        try {
+          const db = await this.openDB();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.STORE_NAME, "readwrite");
+            const store = tx.objectStore(this.STORE_NAME);
+            const req = store.delete(id);
+            req.onsuccess = () => resolve();
+            req.onerror = (e) => reject(e.target.error);
+          });
+        } catch (e) {
+          console.error("Erro ao remover entrega:", e);
+          throw e;
+        }
+      },
+      
+      async listarEntregas() {
+        try {
+          const db = await this.openDB();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.STORE_NAME, "readonly");
+            const store = tx.objectStore(this.STORE_NAME);
+            const req = store.getAll();
+            req.onsuccess = (e) => resolve(e.target.result);
+            req.onerror = (e) => reject(e.target.error);
+          });
+        } catch (e) {
+          console.error("Erro ao listar entregas:", e);
+          throw e;
+        }
+      },
+      
+      async adicionarHorario(horario) {
+        try {
+          const db = await this.openDB();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.HORARIOS_STORE, "readwrite");
+            const store = tx.objectStore(this.HORARIOS_STORE);
+            const req = store.add(horario);
+            req.onsuccess = (e) => resolve(e.target.result);
+            req.onerror = (e) => reject(e.target.error);
+          });
+        } catch (e) {
+          console.error("Erro ao adicionar horário:", e);
+          throw e;
+        }
+      },
+      
+      async listarHorarios() {
+        try {
+          const db = await this.openDB();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.HORARIOS_STORE, "readonly");
+            const store = tx.objectStore(this.HORARIOS_STORE);
+            const req = store.getAll();
+            req.onsuccess = (e) => resolve(e.target.result);
+            req.onerror = (e) => reject(e.target.error);
+          });
+        } catch (e) {
+          console.error("Erro ao listar horários:", e);
+          throw e;
+        }
+      },
+      
+      async atualizarHorario(id, horario) {
+        try {
+          const db = await this.openDB();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.HORARIOS_STORE, "readwrite");
+            const store = tx.objectStore(this.HORARIOS_STORE);
+            horario.id = id;
+            const req = store.put(horario);
+            req.onsuccess = () => resolve();
+            req.onerror = (e) => reject(e.target.error);
+          });
+        } catch (e) {
+          console.error("Erro ao atualizar horário:", e);
+          throw e;
+        }
+      },
+      
+      async limparEntregas() {
+        try {
+          const db = await this.openDB();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(this.STORE_NAME, "readwrite");
+            const store = tx.objectStore(this.STORE_NAME);
+            const req = store.clear();
+            req.onsuccess = () => resolve();
+            req.onerror = (e) => reject(e.target.error);
+          });
+        } catch (e) {
+          console.error("Erro ao limpar entregas:", e);
+          throw e;
+        }
+      }
+    };
+
+    // =============================================
+    // MÓDULO DE INTERFACE DO USUÁRIO
+    // =============================================
+    const UI = {
+      notificar(msg, tipo = "info") {
+        const box = document.getElementById("notificacao");
+        box.textContent = msg;
+        box.style.display = "block";
+        
+        if (tipo === "erro") {
+          box.style.backgroundColor = "#f44336";
+        } else if (tipo === "sucesso") {
+          box.style.backgroundColor = "#4caf50";
+        } else {
+          box.style.backgroundColor = "#0d47a1";
+        }
+        
+        setTimeout(() => {
+          box.style.display = "none";
+        }, 3000);
+      },
+      
+      mostrarModal(mensagem, callbackConfirmar) {
+        const modal = document.getElementById("modalConfirmacao");
+        const modalMensagem = document.getElementById("modalMensagem");
+        const btnConfirmar = document.getElementById("btnConfirmarAcao");
+        
+        modalMensagem.textContent = mensagem;
+        modal.style.display = "flex";
+        
+        // Remover event listeners anteriores
+        const novoBtnConfirmar = btnConfirmar.cloneNode(true);
+        btnConfirmar.parentNode.replaceChild(novoBtnConfirmar, btnConfirmar);
+        
+        // Adicionar novo event listener
+        document.getElementById("btnConfirmarAcao").addEventListener("click", () => {
+          callbackConfirmar();
+          this.fecharModal();
+        });
+      },
+      
+      fecharModal() {
+        const modal = document.getElementById("modalConfirmacao");
+        modal.style.display = "none";
+      },
+      
+      formatarData(data) {
+        const partes = data.split("-");
+        return `${partes[2]}/${partes[1]}/${partes[0]}`;
+      },
+      
+      formatarMoeda(valor) {
+        return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
+      },
+      
+      obterStatusClass(status) {
+        switch(status) {
+          case "Pendente": return "status-pendente";
+          case "Em Rota": return "status-em-rota";
+          case "Entregue": return "status-entregue";
+          default: return "";
+        }
+      },
+      
+      calcularDiferencaHoras(horaInicio, horaFim) {
+        if (!horaInicio || !horaFim) return 0;
+        
+        const [hInicio, mInicio] = horaInicio.split(':').map(Number);
+        const [hFim, mFim] = horaFim.split(':').map(Number);
+        
+        const inicioMinutos = hInicio * 60 + mInicio;
+        const fimMinutos = hFim * 60 + mFim;
+        
+        let diferencaMinutos = fimMinutos - inicioMinutos;
+        
+        // Se a diferença for negativa, assumir que passou da meia-noite
+        if (diferencaMinutos < 0) {
+          diferencaMinutos += 24 * 60;
+        }
+        
+        return (diferencaMinutos / 60).toFixed(2);
+      },
+      
+      formatarHoras(horas) {
+        const horasInt = Math.floor(horas);
+        const minutos = Math.round((horas - horasInt) * 60);
+        return `${horasInt}h${minutos.toString().padStart(2, '0')}m`;
+      }
+    };
+
+    // =============================================
+    // MÓDULO DE CONTROLE DE HORÁRIOS
+    // =============================================
+    const HorarioManager = {
+      horarios: [],
+      
+      async init() {
+        await this.carregarHorarios();
+        this.atualizarListaMotoboys();
+        this.atualizarUI();
+      },
+      
+      async carregarHorarios() {
+        try {
+          this.horarios = await DataManager.listarHorarios();
+        } catch (e) {
+          console.error("Erro ao carregar horários:", e);
+          this.horarios = [];
+        }
+      },
+      
+      async registrarHorario(horario) {
+        try {
+          await DataManager.adicionarHorario(horario);
+          await this.carregarHorarios();
+          UI.notificar("Horário registrado com sucesso!", "sucesso");
+          this.atualizarUI();
+          return true;
+        } catch (e) {
+          console.error("Erro ao registrar horário:", e);
+          UI.notificar("Erro ao registrar horário", "erro");
+          return false;
+        }
+      },
+      
+      async finalizarHorario(id, horaFim) {
+        try {
+          const horario = this.horarios.find(h => h.id === id);
+          if (horario) {
+            horario.horaFim = horaFim;
+            horario.duracao = UI.calcularDiferencaHoras(horario.horaInicio, horaFim);
+            await DataManager.atualizarHorario(id, horario);
+            await this.carregarHorarios();
+            UI.notificar("Horário finalizado com sucesso!", "sucesso");
+            this.atualizarUI();
+          }
+        } catch (e) {
+          console.error("Erro ao finalizar horário:", e);
+          UI.notificar("Erro ao finalizar horário", "erro");
+        }
+      },
+      
+      atualizarListaMotoboys() {
+        const select = document.getElementById('motoboyHorario');
+        const motoboys = [...new Set(EntregaManager.entregas.map(e => e.motoboy))];
+        
+        // Limpar opções exceto a primeira
+        while (select.children.length > 1) {
+          select.removeChild(select.lastChild);
+        }
+        
+        // Adicionar motoboys
+        motoboys.forEach(motoboy => {
+          const option = document.createElement('option');
+          option.value = motoboy;
+          option.textContent = motoboy;
+          select.appendChild(option);
+        });
+      },
+      
+      atualizarUI() {
+        this.atualizarListaHorarios();
+      },
+      
+      atualizarListaHorarios() {
+        const container = document.getElementById('listaHorarios');
+        const hoje = new Date().toISOString().split('T')[0];
+        
+        const horariosHoje = this.horarios.filter(h => h.data === hoje);
+        
+        if (horariosHoje.length === 0) {
+          container.innerHTML = '<p style="text-align: center; padding: 20px; color: #666;">Nenhum horário registrado para hoje</p>';
+          return;
+        }
+        
+        container.innerHTML = '';
+        
+        horariosHoje.forEach(horario => {
+          const item = document.createElement('div');
+          item.className = 'horario-item';
+          
+          const status = horario.horaFim ? 'finalizado' : 'em_andamento';
+          const statusClass = status === 'finalizado' ? 'status-ativo' : 'status-inativo';
+          const statusText = status === 'finalizado' ? 'Finalizado' : 'Em Andamento';
+          
+          const duracao = horario.horaFim ? 
+            UI.formatarHoras(horario.duracao) : 
+            '--:--';
+            
+          item.innerHTML = `
+            <div class="horario-info">
+              <div class="horario-nome">${horario.motoboy}</div>
+              <div class="horario-detalhes">
+                <span>Início: ${horario.horaInicio}</span>
+                <span>Término: ${horario.horaFim || '--:--'}</span>
+                <span class="horario-duracao">Duração: ${duracao}</span>
+                <span class="${statusClass}">${statusText}</span>
+              </div>
+            </div>
+            <div class="actions">
+              ${!horario.horaFim ? `
+                <button class="btn btn-success" onclick="finalizarHorario(${horario.id})" title="Finalizar Jornada">
+                  🏁 Finalizar
+                </button>
+              ` : ''}
+            </div>
+          `;
+          
+          container.appendChild(item);
+        });
+      },
+      
+      obterHorariosPorMotoboy(motoboy, periodo = 'todos') {
+        let horariosFiltrados = this.horarios.filter(h => h.motoboy === motoboy);
+        
+        if (periodo !== 'todos') {
+          const hoje = new Date();
+          const inicioSemana = new Date(hoje);
+          inicioSemana.setDate(hoje.getDate() - hoje.getDay());
+          const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+          
+          horariosFiltrados = horariosFiltrados.filter(horario => {
+            const dataHorario = new Date(horario.data);
+            
+            switch(periodo) {
+              case 'hoje':
+                return dataHorario.toDateString() === hoje.toDateString();
+              case 'semana':
+                return dataHorario >= inicioSemana;
+              case 'mes':
+                return dataHorario >= inicioMes;
+              default:
+                return true;
+            }
+          });
+        }
+        
+        return horariosFiltrados;
+      },
+      
+      calcularHorasTrabalhadas(motoboy, periodo = 'todos') {
+        const horarios = this.obterHorariosPorMotoboy(motoboy, periodo);
+        const totalHoras = horarios.reduce((total, horario) => {
+          return total + (parseFloat(horario.duracao) || 0);
+        }, 0);
+        
+        return totalHoras;
+      },
+      
+      async gerarRelatorioHorarios() {
+        const doc = new jspdf.jsPDF();
+        
+        // Cabeçalho
+        doc.setFontSize(16);
+        doc.text("⏰ Relatório de Horários - Motoboys", 10, 14);
+        doc.setFontSize(12);
+        
+        const dataRelatorio = new Date().toLocaleDateString('pt-BR');
+        doc.text(`Data do Relatório: ${dataRelatorio}`, 10, 24);
+        
+        // Agrupar horários por motoboy
+        const horariosPorMotoboy = {};
+        this.horarios.forEach(horario => {
+          if (!horariosPorMotoboy[horario.motoboy]) {
+            horariosPorMotoboy[horario.motoboy] = [];
+          }
+          horariosPorMotoboy[horario.motoboy].push(horario);
+        });
+        
+        let y = 35;
+        
+        Object.entries(horariosPorMotoboy).forEach(([motoboy, horarios]) => {
+          if (y > 250) {
+            doc.addPage();
+            y = 20;
+          }
+          
+          doc.setFontSize(14);
+          doc.text(`Motoboy: ${motoboy}`, 10, y);
+          y += 10;
+          
+          // Tabela de horários
+          const colunas = [
+            { header: "Data", dataKey: "data" },
+            { header: "Início", dataKey: "inicio" },
+            { header: "Término", dataKey: "fim" },
+            { header: "Duração", dataKey: "duracao" }
+          ];
+          
+          const linhas = horarios.map(horario => ({
+            data: UI.formatarData(horario.data),
+            inicio: horario.horaInicio,
+            fim: horario.horaFim || '--:--',
+            duracao: horario.duracao ? UI.formatarHoras(horario.duracao) : '--:--'
+          }));
+          
+          doc.autoTable({
+            startY: y,
+            columns: colunas,
+            body: linhas,
+            headStyles: { fillColor: "#0d47a1" },
+            styles: { fontSize: 9 }
+          });
+          
+          y = doc.lastAutoTable.finalY + 10;
+          
+          // Total de horas
+          const totalHoras = horarios.reduce((total, h) => total + (parseFloat(h.duracao) || 0), 0);
+          doc.setFontSize(10);
+          doc.text(`Total de horas trabalhadas: ${UI.formatarHoras(totalHoras)}`, 10, y);
+          y += 15;
+        });
+        
+        doc.save(`Relatorio_Horarios_${dataRelatorio.replace(/\//g, '-')}.pdf`);
+        UI.notificar("Relatório de horários gerado com sucesso!", "sucesso");
+      }
+    };
+
+    // =============================================
+    // MÓDULO DE PRODUTIVIDADE DOS MOTOBOYS
+    // =============================================
+    const ProdutividadeManager = {
+      async calcularProdutividade() {
+        try {
+          const entregas = await DataManager.listarEntregas();
+          const periodo = document.getElementById('filtroPeriodo').value;
+          const ordenacao = document.getElementById('filtroOrdenacao').value;
+          
+          // Filtrar por período
+          const entregasFiltradas = this.filtrarPorPeriodo(entregas, periodo);
+          
+          // Agrupar por motoboy
+          const dadosMotoboys = this.agruparPorMotoboy(entregasFiltradas);
+          
+          // Calcular produtividade para cada motoboy
+          const motoboysArray = Object.values(dadosMotoboys);
+          for (const motoboy of motoboysArray) {
+            motoboy.produtividade = await this.calcularPontuacaoProdutividade(motoboy, dadosMotoboys);
+            motoboy.horasTrabalhadas = HorarioManager.calcularHorasTrabalhadas(motoboy.nome, periodo);
+          }
+          
+          // Calcular métricas
+          const metricas = this.calcularMetricas(dadosMotoboys);
+          
+          // Ordenar
+          const ranking = this.ordenarRanking(dadosMotoboys, ordenacao);
+          
+          // Atualizar UI
+          this.atualizarUI(metricas, ranking);
+        } catch (error) {
+          console.error("Erro ao calcular produtividade:", error);
+        }
+      },
+      
+      filtrarPorPeriodo(entregas, periodo) {
+        const hoje = new Date();
+        const inicioSemana = new Date(hoje);
+        inicioSemana.setDate(hoje.getDate() - hoje.getDay());
+        const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+        
+        return entregas.filter(entrega => {
+          const dataEntrega = new Date(entrega.data);
+          
+          switch(periodo) {
+            case 'hoje':
+              return dataEntrega.toDateString() === hoje.toDateString();
+            case 'semana':
+              return dataEntrega >= inicioSemana;
+            case 'mes':
+              return dataEntrega >= inicioMes;
+            case 'todos':
+            default:
+              return true;
+          }
+        });
+      },
+      
+      agruparPorMotoboy(entregas) {
+        const motoboys = {};
+        
+        entregas.forEach(entrega => {
+          if (!motoboys[entrega.motoboy]) {
+            motoboys[entrega.motoboy] = {
+              nome: entrega.motoboy,
+              totalEntregas: 0,
+              entregasConcluidas: 0,
+              faturamento: 0,
+              avaliacoes: [],
+              tempoMedio: 0,
+              horasTrabalhadas: 0
+            };
+          }
+          
+          motoboys[entrega.motoboy].totalEntregas++;
+          motoboys[entrega.motoboy].faturamento += parseFloat(entrega.valor);
+          
+          if (entrega.status === 'Entregue') {
+            motoboys[entrega.motoboy].entregasConcluidas++;
+          }
+          
+          if (entrega.avaliacao) {
+            motoboys[entrega.motoboy].avaliacoes.push(parseInt(entrega.avaliacao));
+          }
+        });
+        
+        // Calcular métricas derivadas
+        Object.values(motoboys).forEach(motoboy => {
+          motoboy.taxaEntrega = motoboy.totalEntregas > 0 
+            ? (motoboy.entregasConcluidas / motoboy.totalEntregas * 100).toFixed(1)
+            : 0;
+            
+          motoboy.avaliacaoMedia = motoboy.avaliacoes.length > 0
+            ? (motoboy.avaliacoes.reduce((a, b) => a + b, 0) / motoboy.avaliacoes.length).toFixed(1)
+            : 0;
+        });
+        
+        return motoboys;
+      },
+      
+      async calcularPontuacaoProdutividade(motoboy, todosMotoboys) {
+        try {
+          const motoboysArray = Object.values(todosMotoboys);
+          
+          if (motoboysArray.length === 0) return 0;
+          
+          const maxEntregas = Math.max(...motoboysArray.map(m => m.totalEntregas));
+          const maxFaturamento = Math.max(...motoboysArray.map(m => m.faturamento));
+          
+          const scoreEntregas = maxEntregas > 0 ? (motoboy.totalEntregas / maxEntregas) * 40 : 0;
+          const scoreFaturamento = maxFaturamento > 0 ? (motoboy.faturamento / maxFaturamento) * 30 : 0;
+          const scoreAvaliacao = (parseFloat(motoboy.avaliacaoMedia) / 5) * 30;
+          
+          return scoreEntregas + scoreFaturamento + scoreAvaliacao;
+        } catch (error) {
+          console.error("Erro ao calcular pontuação:", error);
+          return 0;
+        }
+      },
+      
+      calcularMetricas(dadosMotoboys) {
+        const motoboysArray = Object.values(dadosMotoboys);
+        const totalEntregas = motoboysArray.reduce((sum, m) => sum + m.totalEntregas, 0);
+        const entregasConcluidas = motoboysArray.reduce((sum, m) => sum + m.entregasConcluidas, 0);
+        const totalFaturamento = motoboysArray.reduce((sum, m) => sum + m.faturamento, 0);
+        const totalHoras = motoboysArray.reduce((sum, m) => sum + m.horasTrabalhadas, 0);
+        
+        return {
+          totalMotoboys: motoboysArray.length,
+          totalEntregas,
+          entregasConcluidas,
+          taxaEntregaGeral: totalEntregas > 0 ? (entregasConcluidas / totalEntregas * 100).toFixed(1) : 0,
+          faturamentoTotal: totalFaturamento,
+          mediaEntregasPorMotoboy: motoboysArray.length > 0 ? (totalEntregas / motoboysArray.length).toFixed(1) : 0,
+          mediaHorasPorMotoboy: motoboysArray.length > 0 ? (totalHoras / motoboysArray.length).toFixed(1) : 0,
+          motoboyTop: motoboysArray.length > 0 ? 
+            motoboysArray.reduce((top, current) => 
+              current.totalEntregas > top.totalEntregas ? current : top
+            ) : null
+        };
+      },
+      
+      ordenarRanking(dadosMotoboys, criterio) {
+        const motoboysArray = Object.values(dadosMotoboys);
+        
+        return motoboysArray.sort((a, b) => {
+          switch(criterio) {
+            case 'entregas':
+              return b.totalEntregas - a.totalEntregas;
+            case 'faturamento':
+              return b.faturamento - a.faturamento;
+            case 'avaliacao':
+              return b.avaliacaoMedia - a.avaliacaoMedia;
+            case 'produtividade':
+              return b.produtividade - a.produtividade;
+            case 'horas':
+              return b.horasTrabalhadas - a.horasTrabalhadas;
+            default:
+              return b.totalEntregas - a.totalEntregas;
+          }
+        });
+      },
+      
+      atualizarUI(metricas, ranking) {
+        // Atualizar indicadores principais
+        document.getElementById('topMotoboy').textContent = 
+          metricas.motoboyTop ? metricas.motoboyTop.nome : '-';
+        document.getElementById('topMotoboyDetalhes').textContent = 
+          metricas.motoboyTop ? `${metricas.motoboyTop.totalEntregas} entregas` : '-';
+        
+        document.getElementById('mediaEntregas').textContent = metricas.mediaEntregasPorMotoboy;
+        document.getElementById('taxaEntrega').textContent = `${metricas.taxaEntregaGeral}%`;
+        document.getElementById('horasTrabalhadas').textContent = UI.formatarHoras(metricas.mediaHorasPorMotoboy);
+        
+        // Atualizar ranking
+        this.atualizarRanking(ranking);
+      },
+      
+      atualizarRanking(ranking) {
+        const container = document.getElementById('rankingContainer');
+        container.innerHTML = '';
+        
+        if (ranking.length === 0) {
+          container.innerHTML = '<p style="text-align: center; padding: 20px;">Nenhum dado disponível para o período selecionado</p>';
+          return;
+        }
+        
+        ranking.forEach((motoboy, index) => {
+          const item = document.createElement('div');
+          item.className = 'ranking-item';
+          
+          const nivelProdutividade = this.classificarProdutividade(motoboy.produtividade);
+          const badgeClass = `badge-produtividade badge-${nivelProdutividade}`;
+          
+          item.innerHTML = `
+            <div class="ranking-posicao">${index + 1}º</div>
+            <div class="ranking-nome">
+              <strong>${motoboy.nome}</strong>
+              <div class="${badgeClass}">${nivelProdutividade.toUpperCase()}</div>
+            </div>
+            <div class="ranking-metricas">
+              <div class="ranking-metrica">
+                <div class="ranking-metrica-valor">${motoboy.totalEntregas}</div>
+                <div class="ranking-metrica-label">Entregas</div>
+              </div>
+              <div class="ranking-metrica">
+                <div class="ranking-metrica-valor">${UI.formatarMoeda(motoboy.faturamento)}</div>
+                <div class="ranking-metrica-label">Faturamento</div>
+              </div>
+              <div class="ranking-metrica">
+                <div class="ranking-metrica-valor ${this.getClassAvaliacao(motoboy.avaliacaoMedia)}">${motoboy.avaliacaoMedia}</div>
+                <div class="ranking-metrica-label">Avaliação</div>
+              </div>
+              <div class="ranking-metrica">
+                <div class="ranking-metrica-valor">${UI.formatarHoras(motoboy.horasTrabalhadas)}</div>
+                <div class="ranking-metrica-label">Horas</div>
+              </div>
+            </div>
+          `;
+          
+          container.appendChild(item);
+        });
+      },
+      
+      classificarProdutividade(pontuacao) {
+        if (pontuacao >= 70) return 'alto';
+        if (pontuacao >= 40) return 'medio';
+        return 'baixo';
+      },
+      
+      getClassAvaliacao(avaliacao) {
+        if (avaliacao >= 4) return 'produtivo';
+        if (avaliacao >= 3) return 'medio';
+        return 'baixo';
+      },
+      
+      async gerarRelatorioProdutividade() {
+        const entregas = await DataManager.listarEntregas();
+        const dadosMotoboys = this.agruparPorMotoboy(entregas);
+        const motoboysArray = Object.values(dadosMotoboys);
+        
+        for (const motoboy of motoboysArray) {
+          motoboy.produtividade = await this.calcularPontuacaoProdutividade(motoboy, dadosMotoboys);
+          motoboy.horasTrabalhadas = HorarioManager.calcularHorasTrabalhadas(motoboy.nome, 'todos');
+        }
+        
+        const ranking = this.ordenarRanking(dadosMotoboys, 'produtividade');
+        
+        const doc = new jspdf.jsPDF();
+        
+        // Cabeçalho
+        doc.setFontSize(16);
+        doc.text("📊 Relatório de Produtividade - Motoboys", 10, 14);
+        doc.setFontSize(12);
+        
+        const dataRelatorio = new Date().toLocaleDateString('pt-BR');
+        doc.text(`Data do Relatório: ${dataRelatorio}`, 10, 24);
+        
+        // Tabela de ranking
+        const colunas = [
+          { header: "Posição", dataKey: "posicao" },
+          { header: "Motoboy", dataKey: "nome" },
+          { header: "Entregas", dataKey: "entregas" },
+          { header: "Faturamento", dataKey: "faturamento" },
+          { header: "Avaliação", dataKey: "avaliacao" },
+          { header: "Horas", dataKey: "horas" },
+          { header: "Produtividade", dataKey: "nivel" }
+        ];
+        
+        const linhas = ranking.map((motoboy, index) => ({
+          posicao: `${index + 1}º`,
+          nome: motoboy.nome,
+          entregas: motoboy.totalEntregas,
+          faturamento: UI.formatarMoeda(motoboy.faturamento),
+          avaliacao: motoboy.avaliacaoMedia,
+          horas: UI.formatarHoras(motoboy.horasTrabalhadas),
+          nivel: this.classificarProdutividade(motoboy.produtividade).toUpperCase()
+        }));
+        
+        doc.autoTable({
+          startY: 35,
+          columns: colunas,
+          body: linhas,
+          headStyles: { fillColor: "#0d47a1" },
+          styles: { fontSize: 9 }
+        });
+        
+        doc.save(`Relatorio_Produtividade_${dataRelatorio.replace(/\//g, '-')}.pdf`);
+        UI.notificar("Relatório de produtividade gerado com sucesso!", "sucesso");
+      }
+    };
+
+    // =============================================
+    // MÓDULO DE GERENCIAMENTO DE ENTREGAS
+    // =============================================
+    const EntregaManager = {
+      entregas: [],
+      
+      async init() {
+        await this.carregarEntregas();
+        this.atualizarUI();
+        await HorarioManager.init();
+        await ProdutividadeManager.calcularProdutividade();
+      },
+      
+      async carregarEntregas() {
+        try {
+          this.entregas = await DataManager.listarEntregas();
+        } catch (e) {
+          console.error("Erro ao carregar entregas:", e);
+          UI.notificar("Erro ao carregar entregas", "erro");
+        }
+      },
+      
+      async adicionarEntrega(entrega) {
+        try {
+          await DataManager.adicionarEntrega(entrega);
+          await this.carregarEntregas();
+          UI.notificar("Entrega adicionada com sucesso!", "sucesso");
+          this.atualizarUI();
+          HorarioManager.atualizarListaMotoboys();
+          await ProdutividadeManager.calcularProdutividade();
+          return true;
+        } catch (e) {
+          console.error("Erro ao adicionar entrega:", e);
+          UI.notificar("Erro ao adicionar entrega", "erro");
+          return false;
+        }
+      },
+      
+      async atualizarEntrega(id, entrega) {
+        try {
+          await DataManager.atualizarEntrega(id, entrega);
+          await this.carregarEntregas();
+          UI.notificar("Entrega atualizada com sucesso!", "sucesso");
+          this.atualizarUI();
+          HorarioManager.atualizarListaMotoboys();
+          await ProdutividadeManager.calcularProdutividade();
+          return true;
+        } catch (e) {
+          console.error("Erro ao atualizar entrega:", e);
+          UI.notificar("Erro ao atualizar entrega", "erro");
+          return false;
+        }
+      },
+      
+      async removerEntrega(id) {
+        try {
+          await DataManager.removerEntrega(id);
+          await this.carregarEntregas();
+          UI.notificar("Entrega removida com sucesso!", "sucesso");
+          this.atualizarUI();
+          HorarioManager.atualizarListaMotoboys();
+          await ProdutividadeManager.calcularProdutividade();
+          return true;
+        } catch (e) {
+          console.error("Erro ao remover entrega:", e);
+          UI.notificar("Erro ao remover entrega", "erro");
+          return false;
+        }
+      },
+      
+      atualizarUI() {
+        this.atualizarTabela();
+        this.atualizarDashboard();
+        this.previsualizarRelatorio();
+      },
+      
+      atualizarTabela(lista = this.entregas) {
+        const tbody = document.querySelector("#tabelaEntregas tbody");
+        tbody.innerHTML = "";
+        
+        if (lista.length === 0) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td colspan="11" style="text-align: center; padding: 20px;">Nenhuma entrega encontrada</td>`;
+          tbody.appendChild(tr);
+          return;
+        }
+        
+        lista.forEach((e) => {
+          const tr = document.createElement("tr");
+          const statusClass = UI.obterStatusClass(e.status);
+          
+          tr.innerHTML = `
+            <td>${e.cliente}</td>
+            <td>${e.vendedor}</td>
+            <td>${e.motoboy}</td>
+            <td>${e.nf}</td>
+            <td>${e.endereco}</td>
+            <td>${UI.formatarData(e.data)}</td>
+            <td>${e.hora}</td>
+            <td>${UI.formatarMoeda(e.valor)}</td>
+            <td><span class="${statusClass}">${e.status}</span></td>
+            <td>${e.avaliacao ? "⭐".repeat(e.avaliacao) : "-"}</td>
+            <td class="actions">
+              <button class="btn-edit" onclick="editarEntrega(${e.id})" title="Editar">✏️</button>
+              <button class="btn-delete" onclick="solicitarExclusao(${e.id})" title="Excluir">🗑️</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      },
+      
+      atualizarDashboard() {
+        const total = this.entregas.length;
+        const faturamento = this.entregas.reduce((a, e) => a + parseFloat(e.valor), 0);
+        const avaliacoes = this.entregas.filter(e => e.avaliacao).map(e => parseInt(e.avaliacao));
+        const avalMedia = avaliacoes.length > 0 ? 
+          (avaliacoes.reduce((a, b) => a + b, 0) / avaliacoes.length).toFixed(1) : 0;
+        
+        // Entregas de hoje
+        const hoje = new Date().toISOString().split('T')[0];
+        const entregasHoje = this.entregas.filter(e => e.data === hoje).length;
+        
+        document.getElementById("totalEntregas").textContent = total;
+        document.getElementById("faturamento").textContent = UI.formatarMoeda(faturamento);
+        document.getElementById("avaliacaoMedia").innerHTML = `<span style="color:#ffb300;">⭐️</span> ${avalMedia}`;
+        document.getElementById("entregasHoje").textContent = entregasHoje;
+        
+        this.atualizarGraficos();
+      },
+      
+      atualizarGraficos() {
+        this.graficoStatus();
+        this.graficoVendedores();
+        this.graficoVendasPorDia();
+        this.graficoMotoboys();
+      },
+      
+      graficoStatus() {
+        const statuses = ["Pendente", "Em Rota", "Entregue"];
+        const statusCount = { Pendente: 0, "Em Rota": 0, Entregue: 0 };
+        
+        this.entregas.forEach(e => statusCount[e.status]++);
+        
+        if (window.chartStatus) window.chartStatus.destroy();
+        
+        const ctx = document.getElementById("graficoStatus");
+        if (!ctx) return;
+        
+        window.chartStatus = new Chart(ctx.getContext("2d"), {
+          type: "doughnut",
+          data: {
+            labels: statuses,
+            datasets: [{
+              data: statuses.map(s => statusCount[s]),
+              backgroundColor: ["#f44336", "#ff9800", "#4caf50"]
+            }]
+          },
+          options: {
+            plugins: {
+              legend: { display: true, position: "bottom" }
+            }
+          }
+        });
+      },
+      
+      graficoVendedores() {
+        const dados = {};
+        this.entregas.forEach(e => {
+          if (!dados[e.vendedor]) dados[e.vendedor] = 0;
+          dados[e.vendedor] += parseFloat(e.valor);
+        });
+        
+        const labels = Object.keys(dados);
+        if (!labels.length) return;
+        
+        if (window.chartVend) window.chartVend.destroy();
+        
+        const ctx = document.getElementById("graficoVendedores");
+        if (!ctx) return;
+        
+        window.chartVend = new Chart(ctx.getContext("2d"), {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [{
+              label: "R$ Vendido",
+              data: Object.values(dados),
+              backgroundColor: "#0d47a1"
+            }]
+          },
+          options: {
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } }
+          }
+        });
+      },
+      
+      graficoVendasPorDia() {
+        const porDia = {};
+        this.entregas.forEach(e => {
+          if (!porDia[e.data]) porDia[e.data] = 0;
+          porDia[e.data] += parseFloat(e.valor);
+        });
+        
+        const datas = Object.keys(porDia).sort();
+        if (!datas.length) return;
+        
+        if (window.chartDia) window.chartDia.destroy();
+        
+        const ctx = document.getElementById("graficoDias");
+        if (!ctx) return;
+        
+        window.chartDia = new Chart(ctx.getContext("2d"), {
+          type: "line",
+          data: {
+            labels: datas.map(d => UI.formatarData(d)),
+            datasets: [{
+              label: "Faturamento (R$)",
+              data: datas.map(d => porDia[d]),
+              borderColor: "#1565c0",
+              backgroundColor: "rgba(21, 101, 192, 0.1)",
+              fill: true,
+              tension: 0.4
+            }]
+          },
+          options: {
+            plugins: { legend: { display: true } },
+            scales: { y: { beginAtZero: true } }
+          }
+        });
+      },
+      
+      graficoMotoboys() {
+        const dados = {};
+        this.entregas.forEach(e => {
+          if (!dados[e.motoboy]) dados[e.motoboy] = 0;
+          dados[e.motoboy]++;
+        });
+        
+        const labels = Object.keys(dados);
+        if (!labels.length) return;
+        
+        if (window.chartMotoboy) window.chartMotoboy.destroy();
+        
+        const ctx = document.getElementById("graficoMotoboys");
+        if (!ctx) return;
+        
+        window.chartMotoboy = new Chart(ctx.getContext("2d"), {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [{
+              label: "Qtde Entregas",
+              data: Object.values(dados),
+              backgroundColor: "#1565c0"
+            }]
+          },
+          options: {
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } }
+          }
+        });
+      },
+      
+      previsualizarRelatorio() {
+        let texto = "";
+        let total = 0;
+        
+        if (!this.entregas.length) {
+          texto = "Nenhuma entrega registrada.";
+        } else {
+          this.entregas.forEach((e, i) => {
+            texto += `${i + 1}. ${e.cliente} - ${e.vendedor} - ${e.motoboy} - NF:${e.nf} - ${e.status} - ${UI.formatarMoeda(e.valor)}\n`;
+            total += parseFloat(e.valor);
+          });
+          
+          texto += `\nTotal: ${this.entregas.length}`;
+          texto += `\nFaturamento: ${UI.formatarMoeda(total)}`;
+          
+          // Adicionar estatísticas
+          const entregues = this.entregas.filter(e => e.status === "Entregue").length;
+          const pendentes = this.entregas.filter(e => e.status === "Pendente").length;
+          const emRota = this.entregas.filter(e => e.status === "Em Rota").length;
+          
+          texto += `\n\nEstatísticas:\n`;
+          texto += `- Entregues: ${entregues}\n`;
+          texto += `- Em Rota: ${emRota}\n`;
+          texto += `- Pendentes: ${pendentes}`;
+        }
+        
+        document.getElementById("saidaRelatorio").textContent = texto;
+      },
+      
+      filtrarEntregas(termo) {
+        const termoLower = termo.toLowerCase();
+        const filtradas = this.entregas.filter(e =>
+          e.cliente.toLowerCase().includes(termoLower) ||
+          e.vendedor.toLowerCase().includes(termoLower) ||
+          e.motoboy.toLowerCase().includes(termoLower) ||
+          e.nf.toLowerCase().includes(termoLower)
+        );
+        
+        this.atualizarTabela(filtradas);
+      }
+    };
+
+    // =============================================
+    // MÓDULO DE RELATÓRIOS
+    // =============================================
+    const ReportManager = {
+      async gerarPDFCompleto() {
+        if (EntregaManager.entregas.length === 0) {
+          UI.notificar("Nenhuma entrega para gerar relatório", "erro");
+          return;
+        }
+        
+        const doc = new jspdf.jsPDF();
+        
+        // Cabeçalho
+        doc.setFontSize(16);
+        doc.text("🚚 Relatório Completo de Entregas", 10, 14);
+        doc.setFontSize(12);
+        
+        const totalEntregas = EntregaManager.entregas.length;
+        const totalFaturado = EntregaManager.entregas.reduce((a, e) => a + parseFloat(e.valor), 0);
+        const dataRelatorio = new Date().toLocaleDateString('pt-BR');
+        
+        doc.text(`Data do Relatório: ${dataRelatorio}`, 10, 24);
+        doc.text(`Total de Entregas: ${totalEntregas}`, 10, 32);
+        doc.text(`Faturamento Total: ${UI.formatarMoeda(totalFaturado)}`, 10, 40);
+        
+        // Tabela de entregas
+        const colunas = [
+          { header: "Cliente", dataKey: "cliente" },
+          { header: "Vendedor", dataKey: "vendedor" },
+          { header: "Motoboy", dataKey: "motoboy" },
+          { header: "NF", dataKey: "nf" },
+          { header: "Data", dataKey: "data" },
+          { header: "Valor", dataKey: "valor" },
+          { header: "Status", dataKey: "status" }
+        ];
+        
+        const linhas = EntregaManager.entregas.map(e => ({
+          ...e,
+          data: UI.formatarData(e.data),
+          valor: UI.formatarMoeda(e.valor)
+        }));
+        
+        doc.autoTable({
+          startY: 50,
+          columns: colunas,
+          body: linhas,
+          headStyles: { fillColor: "#0d47a1" },
+          styles: { fontSize: 9 },
+          margin: { top: 50 }
+        });
+        
+        let y = doc.lastAutoTable.finalY + 10;
+        
+        // Estatísticas
+        doc.setFontSize(12);
+        doc.text("Estatísticas Detalhadas:", 10, y);
+        y += 8;
+        
+        // Por status
+        const porStatus = {};
+        EntregaManager.entregas.forEach(e => {
+          porStatus[e.status] = (porStatus[e.status] || 0) + 1;
+        });
+        
+        Object.entries(porStatus).forEach(([status, qtd]) => {
+          doc.text(`${status}: ${qtd}`, 15, y);
+          y += 6;
+        });
+        
+        y += 3;
+        
+        // Por vendedor
+        doc.text("Vendas por Vendedor:", 10, y);
+        y += 8;
+        
+        const porVendedor = {};
+        EntregaManager.entregas.forEach(e => {
+          porVendedor[e.vendedor] = (porVendedor[e.vendedor] || 0) + 1;
+        });
+        
+        Object.entries(porVendedor).forEach(([vendedor, qtd]) => {
+          doc.text(`${vendedor}: ${qtd}`, 15, y);
+          y += 6;
+        });
+        
+        y += 3;
+        
+        // Por motoboy
+        doc.text("Entregas por Motoboy:", 10, y);
+        y += 8;
+        
+        const porMotoboy = {};
+        EntregaManager.entregas.forEach(e => {
+          porMotoboy[e.motoboy] = (porMotoboy[e.motoboy] || 0) + 1;
+        });
+        
+        Object.entries(porMotoboy).forEach(([motoboy, qtd]) => {
+          doc.text(`${motoboy}: ${qtd}`, 15, y);
+          y += 6;
+        });
+        
+        doc.save(`Relatorio_Completo_${dataRelatorio.replace(/\//g, '-')}.pdf`);
+        UI.notificar("PDF completo gerado com sucesso!", "sucesso");
+      },
+      
+      async gerarPDFResumido() {
+        if (EntregaManager.entregas.length === 0) {
+          UI.notificar("Nenhuma entrega para gerar relatório", "erro");
+          return;
+        }
+        
+        const doc = new jspdf.jsPDF();
+        
+        // Cabeçalho
+        doc.setFontSize(16);
+        doc.text("📊 Relatório Resumido de Entregas", 10, 14);
+        doc.setFontSize(12);
+        
+        const totalEntregas = EntregaManager.entregas.length;
+        const totalFaturado = EntregaManager.entregas.reduce((a, e) => a + parseFloat(e.valor), 0);
+        const dataRelatorio = new Date().toLocaleDateString('pt-BR');
+        
+        doc.text(`Data do Relatório: ${dataRelatorio}`, 10, 24);
+        doc.text(`Total de Entregas: ${totalEntregas}`, 10, 32);
+        doc.text(`Faturamento Total: ${UI.formatarMoeda(totalFaturado)}`, 10, 40);
+        
+        // Estatísticas
+        let y = 50;
+        
+        // Por status
+        const porStatus = {};
+        EntregaManager.entregas.forEach(e => {
+          porStatus[e.status] = (porStatus[e.status] || 0) + 1;
+        });
+        
+        doc.text("Distribuição por Status:", 10, y);
+        y += 8;
+        
+        Object.entries(porStatus).forEach(([status, qtd]) => {
+          doc.text(`${status}: ${qtd} (${((qtd / totalEntregas) * 100).toFixed(1)}%)`, 15, y);
+          y += 6;
+        });
+        
+        y += 5;
+        
+        // Top vendedores
+        const porVendedorValor = {};
+        EntregaManager.entregas.forEach(e => {
+          if (!porVendedorValor[e.vendedor]) porVendedorValor[e.vendedor] = 0;
+          porVendedorValor[e.vendedor] += parseFloat(e.valor);
+        });
+        
+        doc.text("Top Vendedores por Faturamento:", 10, y);
+        y += 8;
+        
+        const topVendedores = Object.entries(porVendedorValor)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5);
+        
+        topVendedores.forEach(([vendedor, valor], index) => {
+          doc.text(`${index + 1}. ${vendedor}: ${UI.formatarMoeda(valor)}`, 15, y);
+          y += 6;
+        });
+        
+        y += 5;
+        
+        // Top motoboys
+        const porMotoboy = {};
+        EntregaManager.entregas.forEach(e => {
+          porMotoboy[e.motoboy] = (porMotoboy[e.motoboy] || 0) + 1;
+        });
+        
+        doc.text("Top Motoboys por Entregas:", 10, y);
+        y += 8;
+        
+        const topMotoboys = Object.entries(porMotoboy)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5);
+        
+        topMotoboys.forEach(([motoboy, qtd], index) => {
+          doc.text(`${index + 1}. ${motoboy}: ${qtd} entregas`, 15, y);
+          y += 6;
+        });
+        
+        doc.save(`Relatorio_Resumido_${dataRelatorio.replace(/\//g, '-')}.pdf`);
+        UI.notificar("PDF resumido gerado com sucesso!", "sucesso");
+      },
+      
+      exportarParaCSV() {
+        if (EntregaManager.entregas.length === 0) {
+          UI.notificar("Nenhuma entrega para exportar", "erro");
+          return;
+        }
+        
+        const headers = ["Cliente", "Vendedor", "Motoboy", "NF", "Endereço", "Data", "Hora", "Valor", "Status", "Avaliação"];
+        const csvData = [headers];
+        
+        EntregaManager.entregas.forEach(e => {
+          const row = [
+            e.cliente,
+            e.vendedor,
+            e.motoboy,
+            e.nf,
+            e.endereco,
+            UI.formatarData(e.data),
+            e.hora,
+            UI.formatarMoeda(e.valor),
+            e.status,
+            e.avaliacao || ""
+          ];
+          csvData.push(row);
+        });
+        
+        const csvContent = csvData.map(row => row.map(field => `"${field}"`).join(",")).join("\n");
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        
+        link.setAttribute("href", url);
+        link.setAttribute("download", `entregas_${new Date().toISOString().split('T')[0]}.csv`);
+        link.style.visibility = "hidden";
+        
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        UI.notificar("CSV exportado com sucesso!", "sucesso");
+      },
+      
+      async fecharDia() {
+        if (EntregaManager.entregas.length === 0) {
+          UI.notificar("Nenhuma entrega registrada para fechar o dia", "erro");
+          return;
+        }
+        
+        UI.mostrarModal(
+          "Tem certeza que deseja fechar o dia? Todas as entregas atuais serão salvas no histórico e a base será limpa para o próximo dia.",
+          async () => {
+            try {
+              const historico = JSON.parse(localStorage.getItem("historico")) || [];
+              const fechamento = {
+                data: new Date().toLocaleDateString('pt-BR'),
+                timestamp: new Date().toISOString(),
+                totalEntregas: EntregaManager.entregas.length,
+                faturamento: EntregaManager.entregas.reduce((a, e) => a + parseFloat(e.valor), 0),
+                entregas: [...EntregaManager.entregas]
+              };
+              
+              historico.push(fechamento);
+              localStorage.setItem("historico", JSON.stringify(historico));
+              
+              await DataManager.limparEntregas();
+              await EntregaManager.carregarEntregas();
+              EntregaManager.atualizarUI();
+              
+              UI.notificar("Dia fechado com sucesso! Histórico salvo.", "sucesso");
+            } catch (e) {
+              console.error("Erro ao fechar dia:", e);
+              UI.notificar("Erro ao fechar dia", "erro");
+            }
+          }
+        );
+      }
+    };
+
+    // =============================================
+    // FUNÇÕES GLOBAIS
+    // =============================================
+    async function salvarEntrega(e) {
+      e.preventDefault();
+      
+      const form = document.getElementById("formEntrega");
+      const idEdicao = document.getElementById("indiceEdicao").value;
+      
+      // Obter valores dos campos
+      const cliente = document.getElementById("cliente").value.trim();
+      const vendedor = document.getElementById("vendedor").value.trim();
+      const motoboy = document.getElementById("motoboy").value.trim();
+      const nf = document.getElementById("nf").value.trim();
+      const endereco = document.getElementById("endereco").value.trim();
+      const data = document.getElementById("data").value;
+      const hora = document.getElementById("hora").value;
+      const valor = parseFloat(document.getElementById("valor").value);
+      const status = document.getElementById("status").value;
+      const avaliacaoInput = document.getElementById("avaliacao").value;
+      const avaliacao = avaliacaoInput ? parseInt(avaliacaoInput) : null;
+      
+      const entrega = {
+        cliente,
+        vendedor,
+        motoboy,
+        nf,
+        endereco,
+        data,
+        hora,
+        valor,
+        status,
+        avaliacao
+      };
+      
+      // Validação básica
+      if (!cliente || !vendedor || !motoboy || !nf || !endereco || !data || !hora || !valor || !status) {
+        UI.notificar("Preencha todos os campos obrigatórios!", "erro");
+        return;
+      }
+      
+      if (valor <= 0) {
+        UI.notificar("O valor deve ser maior que zero!", "erro");
+        return;
+      }
+      
+      if (avaliacao && (avaliacao < 1 || avaliacao > 5)) {
+        UI.notificar("A avaliação deve ser entre 1 e 5!", "erro");
+        return;
+      }
+      
+      let sucesso = false;
+      
+      if (idEdicao) {
+        sucesso = await EntregaManager.atualizarEntrega(parseInt(idEdicao), entrega);
+      } else {
+        sucesso = await EntregaManager.adicionarEntrega(entrega);
+      }
+      
+      if (sucesso) {
+        form.reset();
+        document.getElementById("indiceEdicao").value = "";
+        
+        // Definir data atual como padrão
+        const hoje = new Date().toISOString().split('T')[0];
+        document.getElementById("data").value = hoje;
+      }
+    }
+    
+    async function registrarHorario(e) {
+      e.preventDefault();
+      
+      const motoboy = document.getElementById("motoboyHorario").value;
+      const data = document.getElementById("dataHorario").value;
+      const horaInicio = document.getElementById("horaInicio").value;
+      const horaFim = document.getElementById("horaFim").value;
+      
+      if (!motoboy || !data || !horaInicio) {
+        UI.notificar("Preencha todos os campos obrigatórios!", "erro");
+        return;
+      }
+      
+      const horario = {
+        motoboy,
+        data,
+        horaInicio,
+        horaFim: horaFim || null,
+        duracao: horaFim ? UI.calcularDiferencaHoras(horaInicio, horaFim) : null
+      };
+      
+      await HorarioManager.registrarHorario(horario);
+      
+      // Limpar formulário
+      document.getElementById("formHorario").reset();
+      document.getElementById("dataHorario").value = new Date().toISOString().split('T')[0];
+      
+      // Atualizar produtividade
+      await ProdutividadeManager.calcularProdutividade();
+    }
+    
+    async function finalizarHorario(id) {
+      const horaAtual = new Date().toTimeString().slice(0, 5);
+      await HorarioManager.finalizarHorario(id, horaAtual);
+      await ProdutividadeManager.calcularProdutividade();
+    }
+    
+    async function editarEntrega(id) {
+      const entrega = EntregaManager.entregas.find(e => e.id === id);
+      if (!entrega) return;
+      
+      document.getElementById("cliente").value = entrega.cliente;
+      document.getElementById("vendedor").value = entrega.vendedor;
+      document.getElementById("motoboy").value = entrega.motoboy;
+      document.getElementById("nf").value = entrega.nf;
+      document.getElementById("endereco").value = entrega.endereco;
+      document.getElementById("data").value = entrega.data;
+      document.getElementById("hora").value = entrega.hora;
+      document.getElementById("valor").value = entrega.valor;
+      document.getElementById("status").value = entrega.status;
+      document.getElementById("avaliacao").value = entrega.avaliacao || "";
+      document.getElementById("indiceEdicao").value = entrega.id;
+      
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      UI.notificar(`Editando entrega de ${entrega.cliente}`);
+    }
+    
+    function solicitarExclusao(id) {
+      const entrega = EntregaManager.entregas.find(e => e.id === id);
+      if (!entrega) return;
+      
+      UI.mostrarModal(
+        `Tem certeza que deseja excluir a entrega para ${entrega.cliente} (NF: ${entrega.nf})?`,
+        async () => {
+          await EntregaManager.removerEntrega(id);
+        }
+      );
+    }
+    
+    function filtrarEntregas() {
+      const termo = document.getElementById("busca").value;
+      EntregaManager.filtrarEntregas(termo);
+    }
+    
+    function limparFormulario() {
+      document.getElementById("formEntrega").reset();
+      document.getElementById("indiceEdicao").value = "";
+      
+      // Definir data atual como padrão
+      const hoje = new Date().toISOString().split('T')[0];
+      document.getElementById("data").value = hoje;
+      
+      UI.notificar("Formulário limpo");
+    }
+    
+    function duplicarEntrega() {
+      const idEdicao = document.getElementById("indiceEdicao").value;
+      if (idEdicao) {
+        // Se estiver editando, duplica os dados atuais
+        document.getElementById("indiceEdicao").value = "";
+        document.getElementById("nf").value = "";
+        UI.notificar("Dados duplicados. Preencha a nova NF e salve.");
+      } else {
+        UI.notificar("Preencha os dados da entrega primeiro", "erro");
+      }
+    }
+    
+    function gerarPDFCompleto() {
+      ReportManager.gerarPDFCompleto();
+    }
+    
+    function gerarPDFResumido() {
+      ReportManager.gerarPDFResumido();
+    }
+    
+    function exportarParaCSV() {
+      ReportManager.exportarParaCSV();
+    }
+    
+    function fecharDia() {
+      ReportManager.fecharDia();
+    }
+    
+    function fecharModal() {
+      UI.fecharModal();
+    }
+    
+    // Funções de produtividade
+    function atualizarProdutividade() {
+      ProdutividadeManager.calcularProdutividade();
+    }
+    
+    function gerarRelatorioProdutividade() {
+      ProdutividadeManager.gerarRelatorioProdutividade();
+    }
+    
+    function gerarRelatorioHorarios() {
+      HorarioManager.gerarRelatorioHorarios();
+    }
+    
+    // =============================================
+    // INICIALIZAÇÃO
+    // =============================================
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        // Configurar data atual como padrão
+        const hoje = new Date().toISOString().split('T')[0];
+        document.getElementById("data").value = hoje;
+        document.getElementById("dataHorario").value = hoje;
+        
+        // Registrar eventos dos formulários
+        document.getElementById("formEntrega").addEventListener("submit", salvarEntrega);
+        document.getElementById("formHorario").addEventListener("submit", registrarHorario);
+        
+        // Inicializar o gerenciador de entregas
+        await EntregaManager.init();
+        
+        UI.notificar("Sistema carregado com sucesso!", "sucesso");
+      } catch (error) {
+        console.error("Erro na inicialização:", error);
+        UI.notificar("Erro ao carregar o sistema. Verifique o console.", "erro");
+      }
+    });
+  </script>
+</body>
+</html>
